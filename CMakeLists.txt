@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.20)
+project(chronowire LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options(-Wall -Wextra -Wpedantic -Wconversion)
+
+option(CW_SANITIZE "ASan+UBSan" OFF)
+option(CW_TSAN "ThreadSanitizer" OFF)
+if(CW_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+if(CW_TSAN)
+  add_compile_options(-fsanitize=thread)
+  add_link_options(-fsanitize=thread)
+endif()
+
+add_library(chronowire INTERFACE)
+target_include_directories(chronowire INTERFACE include)
+
+include(FetchContent)
+FetchContent_Declare(googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+add_executable(unit_tests tests/unit/spsc_test.cpp)
+target_link_libraries(unit_tests chronowire GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(unit_tests)
